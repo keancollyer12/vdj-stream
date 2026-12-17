@@ -9,7 +9,6 @@ $Root = Split-Path -Parent $PSScriptRoot
 $Tools = Join-Path $Root "tools"
 $Uv = Join-Path $Tools "uv\uv.exe"
 $VenvPython = Join-Path $Root ".venv\Scripts\python.exe"
-$BrowserRoot = Join-Path $Tools "playwright-browsers"
 $PluginRoot = Join-Path $Root "plugin\online-source"
 $PluginFileName = "VDJ Companion Source.dll"
 $LegacyPluginFileName = "VdjCompanionSource.dll"
@@ -36,7 +35,6 @@ Write-Step "Checking portable tools"
 $env:PATH = "$(Join-Path $Tools 'uv');$(Join-Path $Tools 'yt-dlp');$(Join-Path $Tools 'ffmpeg\bin');$env:PATH"
 $env:UV_CACHE_DIR = Join-Path $Root ".cache\uv"
 $env:UV_PYTHON_INSTALL_DIR = Join-Path $Tools "python"
-$env:PLAYWRIGHT_BROWSERS_PATH = $BrowserRoot
 
 Write-Step "Checking Python environment"
 if (-not (Test-Path $VenvPython)) {
@@ -48,9 +46,17 @@ if (-not (Test-Path $VenvPython)) {
 & $Uv sync --locked
 if ($LASTEXITCODE -ne 0) { throw "Python dependency sync failed." }
 
-Write-Step "Checking the exact Playwright Chromium revision"
-& $VenvPython -m playwright install chromium
-if ($LASTEXITCODE -ne 0) { throw "Playwright Chromium installation failed." }
+Write-Step "Checking for Edge, Chrome, or WebView2"
+& $VenvPython -c @'
+from backend.app.browser_tools import detect_system_browser
+found = detect_system_browser()
+if found:
+    print(f"Using {found.name}")
+    print(found.executable)
+else:
+    print("No Edge, Chrome, or WebView2 found. YouTube search still uses yt-dlp; the browser fallback stays off until one is installed.")
+'@
+if ($LASTEXITCODE -ne 0) { throw "Browser check failed." }
 
 $virtualDjHome = Get-VirtualDjHome
 $installedPlugin = Join-Path $virtualDjHome "Plugins64\OnlineSources\$PluginFileName"

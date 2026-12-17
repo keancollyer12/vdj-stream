@@ -1,12 +1,11 @@
 import logging
 import asyncio
-from pathlib import Path
 from urllib.parse import quote_plus
 
 from playwright.async_api import Browser, Playwright, async_playwright
 
 from ..models import TrackSearchResult
-from ..browser_tools import chromium_executable
+from ..browser_tools import detect_system_browser
 from .base import SearchProvider, duration_to_seconds, youtube_thumbnail_url
 
 logger = logging.getLogger(__name__)
@@ -64,12 +63,11 @@ EXTRACT_RESULTS_JS = r"""
 class ChromiumYouTubeSearchProvider(SearchProvider):
     name = "youtube_browser"
 
-    def __init__(self, headless: bool = True, timeout_seconds: float = 20, browser_root: Path | None = None):
+    def __init__(self, headless: bool = True, timeout_seconds: float = 20):
         self.headless = headless
         self.timeout_ms = int(timeout_seconds * 1000)
         self._playwright: Playwright | None = None
         self._browser: Browser | None = None
-        self.browser_root = browser_root
         self._startup_lock = asyncio.Lock()
         self._search_slots = asyncio.Semaphore(2)
 
@@ -80,18 +78,26 @@ class ChromiumYouTubeSearchProvider(SearchProvider):
     async def _start_browser(self) -> Browser:
         if self._browser and self._browser.is_connected():
             return self._browser
-        executable = chromium_executable(self.browser_root) if self.browser_root else None
-        if self.browser_root and executable is None:
-            raise RuntimeError("The required Chromium version is missing. Run the platform launcher (START.bat or START.command) to repair it.")
+        found = detect_system_browser()
+        if found is None:
+            raise RuntimeError(
+                "No Edge, Chrome, or WebView2 installation was found. "
+                "YouTube search can still use yt-dlp, and YouTube Music does not need a browser."
+            )
         if self._playwright:
             await self._playwright.stop()
         self._playwright = await async_playwright().start()
+        launch = {
+            "headless": self.headless,
+            "args": ["--autoplay-policy=user-gesture-required", "--mute-audio"],
+        }
+        if found.channel:
+            launch["channel"] = found.channel
+        else:
+            launch["executable_path"] = str(found.executable)
         try:
-            self._browser = await self._playwright.chromium.launch(
-                headless=self.headless,
-                executable_path=str(executable) if executable else None,
-                args=["--autoplay-policy=user-gesture-required", "--mute-audio"],
-            )
+            logger.info("YouTube search fallback using %s", found.name)
+            self._browser = await self._playwright.chromium.launch(**launch)
         except BaseException:
             await self._playwright.stop()
             self._playwright = None

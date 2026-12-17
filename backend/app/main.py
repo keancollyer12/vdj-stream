@@ -15,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, StreamingResponse, Response
 
 from .config import get_settings
-from .browser_tools import chromium_executable
+from .browser_tools import detect_system_browser
 from .ytdlp_runner import YtDlpRunner, YtDlpBusyError
 from .diagnostics import Diagnostics
 from .db.database import QueryCache
@@ -38,7 +38,6 @@ from urllib.parse import quote
 
 settings = get_settings()
 settings.prepare_directories()
-os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", str(settings.playwright_browsers_path))
 live_logs = configure_logging(settings)
 logger = logging.getLogger(__name__)
 started_at = int(time.time())
@@ -47,7 +46,6 @@ shutdown_token = secrets.token_urlsafe(24)
 cache = QueryCache(settings.database_path, Path(__file__).parent / "db" / "schema.sql")
 browser_search = ChromiumYouTubeSearchProvider(
     headless=settings.headless, timeout_seconds=settings.search_timeout_seconds,
-    browser_root=settings.playwright_browsers_path
 )
 ytdlp_runner = YtDlpRunner(settings.ytdlp_exe)
 ytdlp_search = YtDlpSearchProvider(settings.ytdlp_exe, settings.search_timeout_seconds, runner=ytdlp_runner)
@@ -100,15 +98,18 @@ def _search_cache_key(query: str, source: str = 'youtube') -> str:
 
 
 def _health_payload() -> dict:
-    chromium_installed = chromium_executable(settings.playwright_browsers_path) is not None
+    found = detect_system_browser()
     tools = {
         "ytDlp": settings.ytdlp_exe.exists(),
         "ffmpeg": (settings.ffmpeg_bin / ("ffmpeg.exe" if os.name == "nt" else "ffmpeg")).exists(),
-        "chromium": chromium_installed,
-        "playwrightBrowsersPath": str(settings.playwright_browsers_path),
+        "browser": None if found is None else {
+            "name": found.name,
+            "kind": found.kind,
+            "path": str(found.executable),
+        },
     }
     result = {
-        "ok": tools["ytDlp"] and tools["ffmpeg"] and tools["chromium"],
+        "ok": tools["ytDlp"] and tools["ffmpeg"],
         "service": settings.service_name,
         "version": settings.version,
         "startedAt": started_at,

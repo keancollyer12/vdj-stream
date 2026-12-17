@@ -75,8 +75,7 @@ def wait_for_parent(pid):
 def environment(root):
     return {**os.environ, 'VDJ_WINDOWS_UPDATER': '1',
             'UV_CACHE_DIR': str(root / '.cache/uv'),
-            'UV_PYTHON_INSTALL_DIR': str(root / 'tools/python'),
-            'PLAYWRIGHT_BROWSERS_PATH': str(root / 'tools/playwright-browsers')}
+            'UV_PYTHON_INSTALL_DIR': str(root / 'tools/python')}
 
 
 def run(command, root, timeout=600):
@@ -85,7 +84,6 @@ def run(command, root, timeout=600):
 
 def install_dependencies(root):
     run([str(root / 'tools/uv/uv.exe'), 'sync', '--locked', '--python', sys.executable], root)
-    run([str(root / '.venv/Scripts/python.exe'), '-m', 'playwright', 'install', 'chromium'], root)
 
 
 def start_backend(root):

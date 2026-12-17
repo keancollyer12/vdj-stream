@@ -5,7 +5,6 @@ cd /d "%PROJECT_ROOT%"
 set "PATH=%PROJECT_ROOT%\tools\uv;%PROJECT_ROOT%\tools\yt-dlp;%PROJECT_ROOT%\tools\ffmpeg\bin;%PATH%"
 set "UV_CACHE_DIR=%PROJECT_ROOT%\.cache\uv"
 set "UV_PYTHON_INSTALL_DIR=%PROJECT_ROOT%\tools\python"
-set "PLAYWRIGHT_BROWSERS_PATH=%PROJECT_ROOT%\tools\playwright-browsers"
 rem Do not use --reload on Windows: Uvicorn's reload process selects an event
 rem loop that cannot launch the Playwright and yt-dlp subprocesses.
 powershell -NoProfile -ExecutionPolicy Bypass -File "%PROJECT_ROOT%\scripts\stop-backend.ps1" -Port 8765

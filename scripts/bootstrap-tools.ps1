@@ -5,9 +5,8 @@ $Cache = Join-Path $Root ".cache\downloads"
 
 @(
     $Tools, $Cache, (Join-Path $Root "data\logs"),
-    (Join-Path $Root "data\chromium-profile"),
     (Join-Path $Tools "uv"), (Join-Path $Tools "yt-dlp"),
-    (Join-Path $Tools "ffmpeg"), (Join-Path $Tools "playwright-browsers")
+    (Join-Path $Tools "ffmpeg")
 ) | ForEach-Object { New-Item -ItemType Directory -Force $_ | Out-Null }
 
 . (Join-Path $PSScriptRoot "download-tools.ps1")

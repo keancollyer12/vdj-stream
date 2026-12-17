@@ -35,7 +35,6 @@ if (-not (Test-Path $Python)) {
 $env:PATH = "$(Join-Path $Root 'tools\uv');$(Join-Path $Root 'tools\yt-dlp');$(Join-Path $Root 'tools\ffmpeg\bin');$env:PATH"
 $env:UV_CACHE_DIR = Join-Path $Root ".cache\uv"
 $env:UV_PYTHON_INSTALL_DIR = Join-Path $Root "tools\python"
-$env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $Root "tools\playwright-browsers"
 $env:VDJ_WINDOWS_UPDATER = if ($Port -eq 8765) { '1' } else { '0' }
 
 $stdout = Join-Path $Root "data\logs\backend-stdout.log"

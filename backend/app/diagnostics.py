@@ -54,7 +54,7 @@ class Diagnostics:
 
             await step("YouTube engine", version)
             video_id = await step("YouTube search", lambda: search(self.search))
-            fallback_id = await step("Chromium fallback", lambda: search(self.browser))
+            fallback_id = await step("Browser fallback", lambda: search(self.browser))
             video_id = video_id or fallback_id
 
             async def resolve():

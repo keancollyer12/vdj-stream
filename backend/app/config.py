@@ -39,10 +39,9 @@ class Settings(BaseSettings):
     database_path: Path = PROJECT_ROOT / "data" / "companion.sqlite3"
     ytdlp_exe: Path = PROJECT_ROOT / "tools" / "yt-dlp" / f"yt-dlp{EXECUTABLE_SUFFIX}"
     ffmpeg_bin: Path = PROJECT_ROOT / "tools" / "ffmpeg" / "bin"
-    playwright_browsers_path: Path = PROJECT_ROOT / "tools" / "playwright-browsers"
 
     def prepare_directories(self) -> None:
-        for path in (self.data_dir, self.log_dir, self.playwright_browsers_path):
+        for path in (self.data_dir, self.log_dir):
             path.mkdir(parents=True, exist_ok=True)
 
 

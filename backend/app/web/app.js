@@ -55,7 +55,9 @@ async function health() {
     ready("backend-ready", true);
     ready("ytdlp-ready", result.tools.ytDlp);
     ready("ffmpeg-ready", result.tools.ffmpeg);
-    ready("chromium-ready", result.tools.chromium);
+    const browser = result.tools.browser;
+    ready("browser-ready", Boolean(browser));
+    $("browser-note").textContent = browser ? browser.name : "Not found";
     $("connection").textContent = result.ok ? "Backend online · ready for VirtualDJ" : "Backend online · setup incomplete";
     $("connection-led").className = "led online";
   } catch {
